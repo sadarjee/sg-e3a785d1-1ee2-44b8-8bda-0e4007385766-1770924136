@@ -178,33 +178,36 @@ export async function incrementViewCount(id: string) {
   }
 }
 
-// Get blog statistics
-export async function getBlogStats(): Promise<BlogStats> {
-  const { data: posts, error } = await supabase
-    .from("blog_posts")
-    .select("status, platform, content, view_count, internal_links");
+// Get blog generation statistics
+export async function getBlogStats() {
+  try {
+    const { data: posts, error } = await supabase
+      .from("blog_posts")
+      .select("status, platform, view_count, internal_links");
 
-  if (error) {
-    console.error("Error fetching blog stats:", error);
+    if (error) throw error;
+
+    const stats = {
+      totalPosts: posts?.length || 0,
+      publishedPosts: posts?.filter(p => p.status === "published").length || 0,
+      draftPosts: posts?.filter(p => p.status === "draft").length || 0,
+      archivedPosts: posts?.filter(p => p.status === "archived").length || 0,
+      totalViews: posts?.reduce((sum, p) => sum + (p.view_count || 0), 0) || 0,
+      orphanPosts: posts?.filter(p => !p.internal_links || (Array.isArray(p.internal_links) && p.internal_links.length === 0)).length || 0,
+      averageWordCount: 0, // Placeholder as we don't fetch content for stats
+      postsByPlatform: {
+        instagram: posts?.filter(p => p.platform === "instagram").length || 0,
+        youtube: posts?.filter(p => p.platform === "youtube").length || 0,
+        facebook: posts?.filter(p => p.platform === "facebook").length || 0,
+        general: posts?.filter(p => p.platform === "general").length || 0
+      }
+    };
+
+    return stats;
+  } catch (error) {
+    console.error("Error getting blog stats:", error);
     throw error;
   }
-
-  const stats: BlogStats = {
-    totalPosts: posts?.length || 0,
-    draftPosts: posts?.filter((p) => p.status === "draft").length || 0,
-    publishedPosts: posts?.filter((p) => p.status === "published").length || 0,
-    archivedPosts: posts?.filter((p) => p.status === "archived").length || 0,
-    postsByPlatform: {
-      instagram: posts?.filter((p) => p.platform === "instagram").length || 0,
-      youtube: posts?.filter((p) => p.platform === "youtube").length || 0,
-      facebook: posts?.filter((p) => p.platform === "facebook").length || 0
-    },
-    orphanPosts: posts?.filter((p) => !p.internal_links || (p.internal_links as string[]).length === 0).length || 0,
-    averageWordCount: posts?.reduce((sum, p) => sum + (p.content?.split(" ").length || 0), 0) / (posts?.length || 1) || 0,
-    totalViews: posts?.reduce((sum, p) => sum + (p.view_count || 0), 0) || 0
-  };
-
-  return stats;
 }
 
 // Find orphan posts (no internal links)

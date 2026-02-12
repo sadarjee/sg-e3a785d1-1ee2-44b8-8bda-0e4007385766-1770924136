@@ -55,7 +55,21 @@ interface BlogStats {
 
 export default function AdminDashboard() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [stats, setStats] = useState<BlogStats | null>(null);
+  const [stats, setStats] = useState({
+    totalPosts: 0,
+    publishedPosts: 0,
+    draftPosts: 0,
+    archivedPosts: 0,
+    totalViews: 0,
+    orphanPosts: 0,
+    averageWordCount: 0,
+    postsByPlatform: {
+      instagram: 0,
+      youtube: 0,
+      facebook: 0,
+      general: 0
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -195,9 +209,9 @@ export default function AdminDashboard() {
                   <Eye className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalViews.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">{(stats?.totalViews || 0).toLocaleString()}</div>
                   <p className="text-xs text-muted-foreground">
-                    {Math.round(stats.totalViews / (stats.publishedPosts || 1))} avg/post
+                    {Math.round((stats?.totalViews || 0) / (stats?.publishedPosts || 1))} avg/post
                   </p>
                 </CardContent>
               </Card>
