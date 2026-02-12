@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Copy, Download, RefreshCw, TrendingUp, Hash, Search } from "lucide-react";
+import { Copy, Download, RefreshCw, TrendingUp, Hash, Search, Instagram, Youtube, Facebook } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 
@@ -98,11 +98,35 @@ export default function Home() {
     });
   };
 
+  const tools = [
+    {
+      name: "Instagram",
+      icon: Instagram,
+      href: "/instagram-hashtag-generator",
+      color: "text-pink-600",
+      description: "30 viral hashtags"
+    },
+    {
+      name: "YouTube",
+      icon: Youtube,
+      href: "/youtube-keyword-generator",
+      color: "text-red-600",
+      description: "SEO keywords & tags"
+    },
+    {
+      name: "Facebook",
+      icon: Facebook,
+      href: "/facebook-hashtag-generator",
+      color: "text-blue-600",
+      description: "Engagement hashtags"
+    }
+  ];
+
   return (
     <>
       <SEO 
-        title="Viral Hashtag Finder - Free Instagram, YouTube & Facebook Hashtag Generator"
-        description="Generate viral hashtags for Instagram, YouTube keywords, and Facebook hashtags instantly. Free AI-powered hashtag generator for maximum reach and engagement."
+        title="Free Hashtag Generator for Instagram, YouTube & Facebook | ViralHashtagFinder"
+        description="Generate viral hashtags for Instagram, YouTube keywords, and Facebook hashtags instantly. Free AI-powered tool for maximum reach and engagement in 2026."
         url="https://viralhashtagfinder.com"
       />
       
@@ -117,9 +141,6 @@ export default function Home() {
                 <h1 className="text-2xl font-bold text-foreground">ViralHashtagFinder</h1>
               </div>
               <nav className="hidden md:flex gap-6" aria-label="Main navigation">
-                <Link href="/blog" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  Blog
-                </Link>
                 <Link href="/trending" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                   Trending
                 </Link>
@@ -139,10 +160,43 @@ export default function Home() {
             </p>
           </section>
 
-          <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+          <section className="mb-16" aria-labelledby="tools-heading">
+            <h2 id="tools-heading" className="text-2xl font-bold text-foreground mb-6 text-center">
+              Choose Your Platform
+            </h2>
+            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+              {tools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <Link
+                    key={tool.name}
+                    href={tool.href}
+                    className="block"
+                  >
+                    <Card className="hover:shadow-lg transition-all hover:border-primary h-full">
+                      <CardHeader className="text-center">
+                        <div className="flex justify-center mb-4">
+                          <Icon className={`w-16 h-16 ${tool.color}`} />
+                        </div>
+                        <CardTitle className="text-xl">{tool.name} Generator</CardTitle>
+                        <CardDescription>{tool.description}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="text-center">
+                        <Button className="w-full" aria-label={`Go to ${tool.name} generator`}>
+                          Generate {tool.name} Hashtags
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto mb-16">
             <Card>
               <CardHeader>
-                <CardTitle>Generate Hashtags</CardTitle>
+                <CardTitle>Quick Generate</CardTitle>
                 <CardDescription>
                   Choose your platform and enter your content details
                 </CardDescription>
@@ -366,6 +420,44 @@ export default function Home() {
             </Card>
           </div>
 
+          <section className="max-w-4xl mx-auto mb-16" aria-labelledby="features-heading">
+            <h2 id="features-heading" className="text-3xl font-bold text-foreground mb-8 text-center">
+              Why Use ViralHashtagFinder?
+            </h2>
+            <div className="grid md:grid-cols-3 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-xl">100% Free</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">
+                    No signup, no credit card, no limits. Generate unlimited hashtags for all platforms completely free.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-xl">AI-Powered</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">
+                    Smart algorithm analyzes trends and generates optimized hashtags based on current platform algorithms.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-xl">Platform-Specific</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">
+                    Tailored hashtags for Instagram, YouTube keywords for SEO, and engagement-focused Facebook tags.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+
           <section className="mt-16" aria-labelledby="trending-heading">
             <div className="flex items-center gap-3 mb-6">
               <TrendingUp className="w-6 h-6 text-primary" />
@@ -386,7 +478,7 @@ export default function Home() {
               ].map((topic, index) => (
                 <Link 
                   key={index}
-                  href={`/blog/${topic.toLowerCase().replace(/\s+/g, "-")}`}
+                  href={`/blog/instagram-hashtags-for-${topic.toLowerCase().replace(/\s+/g, "-")}`}
                   className="block p-4 border border-border rounded-lg hover:border-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                   aria-label={`View hashtags for ${topic}`}
                 >
@@ -402,7 +494,7 @@ export default function Home() {
 
         <footer className="border-t border-border mt-20">
           <div className="container py-8">
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid md:grid-cols-4 gap-8">
               <div>
                 <h3 className="font-semibold text-foreground mb-3">ViralHashtagFinder</h3>
                 <p className="text-sm text-muted-foreground">
@@ -410,11 +502,22 @@ export default function Home() {
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold text-foreground mb-3">Resources</h4>
-                <nav className="space-y-2" aria-label="Footer navigation">
-                  <Link href="/blog" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
-                    Blog
+                <h4 className="font-semibold text-foreground mb-3">Tools</h4>
+                <nav className="space-y-2" aria-label="Footer tools navigation">
+                  <Link href="/instagram-hashtag-generator" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    Instagram Generator
                   </Link>
+                  <Link href="/youtube-keyword-generator" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    YouTube Keywords
+                  </Link>
+                  <Link href="/facebook-hashtag-generator" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    Facebook Hashtags
+                  </Link>
+                </nav>
+              </div>
+              <div>
+                <h4 className="font-semibold text-foreground mb-3">Resources</h4>
+                <nav className="space-y-2" aria-label="Footer resources navigation">
                   <Link href="/trending" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
                     Trending
                   </Link>
