@@ -19,7 +19,7 @@ export default function FacebookHashtagGenerator() {
   const { toast } = useToast();
 
   const handleGenerate = async () => {
-    if (!keyword && !description) {
+    if (!keyword.trim() && !description.trim()) {
       toast({
         title: "Input Required",
         description: "Please provide a keyword or description",
@@ -35,8 +35,8 @@ export default function FacebookHashtagGenerator() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           platform: "facebook",
-          keyword,
-          description
+          keyword: keyword.trim(),
+          description: description.trim()
         })
       });
 
@@ -53,6 +53,41 @@ export default function FacebookHashtagGenerator() {
       toast({
         title: "Error",
         description: "Failed to generate hashtags. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegenerate = async () => {
+    if (!keyword.trim() && !description.trim()) return;
+    
+    setLoading(true);
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          platform: "facebook",
+          keyword: keyword.trim(),
+          description: description.trim()
+        })
+      });
+
+      if (!response.ok) throw new Error("Failed to regenerate hashtags");
+
+      const data = await response.json();
+      setResult(data);
+      
+      toast({
+        title: "Refreshed!",
+        description: "Generated new set of hashtags"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to regenerate hashtags. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -243,7 +278,7 @@ export default function FacebookHashtagGenerator() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={handleGenerate}
+                        onClick={handleRegenerate}
                         aria-label="Regenerate hashtags"
                       >
                         <RefreshCw className="mr-2 h-4 w-4" />

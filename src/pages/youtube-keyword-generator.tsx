@@ -13,50 +13,94 @@ import { GeneratedResult } from "@/types";
 
 export default function YouTubeKeywordGenerator() {
   const [keyword, setKeyword] = useState("");
-  const [description, setDescription] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [description, setDescription] = useState("");
   const [result, setResult] = useState<GeneratedResult | null>(null);
+  const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
   const handleGenerate = async () => {
-    if (!keyword && !description && !youtubeUrl) {
+    const inputValue = keyword.trim() || youtubeUrl.trim();
+    
+    if (!inputValue) {
       toast({
         title: "Input Required",
-        description: "Please provide a keyword, description, or YouTube URL",
+        description: "Please enter a keyword or YouTube URL",
         variant: "destructive"
       });
       return;
     }
 
     setLoading(true);
+
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          keyword: inputValue,
           platform: "youtube",
-          keyword,
-          description,
-          youtubeUrl
+          youtubeUrl: youtubeUrl.trim() || undefined,
+          description: description.trim()
         })
       });
 
-      if (!response.ok) throw new Error("Generation failed");
+      if (!response.ok) throw new Error("Failed to generate keywords");
 
       const data = await response.json();
       setResult(data);
-
+      
       toast({
         title: "Success!",
         description: `Generated ${data.keywords.length} YouTube keywords`
       });
-    } catch (error) {
+    } catch (err) {
       toast({
         title: "Error",
         description: "Failed to generate keywords. Please try again.",
         variant: "destructive"
       });
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegenerate = async () => {
+    const inputValue = keyword.trim() || youtubeUrl.trim();
+    
+    if (!inputValue) return;
+    
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          keyword: inputValue,
+          platform: "youtube",
+          youtubeUrl: youtubeUrl.trim() || undefined,
+          description: description.trim()
+        })
+      });
+
+      if (!response.ok) throw new Error("Failed to generate keywords");
+
+      const data = await response.json();
+      setResult(data);
+      
+      toast({
+        title: "Refreshed!",
+        description: "Generated new set of keywords"
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "Failed to regenerate keywords. Please try again.",
+        variant: "destructive"
+      });
+      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -259,7 +303,7 @@ export default function YouTubeKeywordGenerator() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={handleGenerate}
+                        onClick={handleRegenerate}
                         aria-label="Regenerate keywords"
                       >
                         <RefreshCw className="mr-2 h-4 w-4" />
