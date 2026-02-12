@@ -3,6 +3,7 @@ import { SEO } from "@/components/SEO";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -32,7 +33,14 @@ import {
   TrendingUp,
   BarChart3,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
+  Calendar,
+  Hash,
+  Link as LinkIcon,
+  Loader2,
+  Plus,
+  Sparkles,
+  TestTube
 } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -75,6 +83,12 @@ export default function AdminDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [platformFilter, setPlatformFilter] = useState<string>("all");
   const [selectedPosts, setSelectedPosts] = useState<string[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [manualGenForm, setManualGenForm] = useState({
+    keyword: "",
+    platform: "instagram" as "instagram" | "youtube" | "facebook"
+  });
 
   useEffect(() => {
     fetchPosts();
@@ -164,6 +178,69 @@ export default function AdminDashboard() {
     return <Badge variant={variants[status] || "default"}>{status}</Badge>;
   };
 
+  const handleManualGenerate = async () => {
+    if (!manualGenForm.keyword.trim()) {
+      alert("Please enter a keyword");
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const response = await fetch("/api/admin/generate-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          keyword: manualGenForm.keyword.trim(),
+          platform: manualGenForm.platform
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        alert(`✅ Blog post created successfully!\n\nTitle: ${data.post.title}\nSlug: ${data.post.slug}`);
+        setManualGenForm({ keyword: "", platform: "instagram" });
+        fetchPosts();
+        fetchStats();
+      } else {
+        alert(`❌ Error: ${data.error}`);
+      }
+    } catch (error) {
+      console.error("Error generating post:", error);
+      alert("Failed to generate post. Check console for details.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleTestGeneration = async () => {
+    if (!confirm("This will generate 2 test blog posts. Continue?")) {
+      return;
+    }
+
+    setIsTesting(true);
+    try {
+      const response = await fetch("/api/admin/test-generation", {
+        method: "POST"
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        alert(`✅ ${data.message}\n\nCheck the Posts tab to see the generated content.`);
+        fetchPosts();
+        fetchStats();
+      } else {
+        alert(`❌ Error: ${data.error}`);
+      }
+    } catch (error) {
+      console.error("Error testing generation:", error);
+      alert("Failed to test generation. Check console for details.");
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
   return (
     <Layout>
       <SEO
@@ -243,6 +320,94 @@ export default function AdminDashboard() {
               </Card>
             </div>
           )}
+
+          {/* Manual Generation Card */}
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Plus className="h-5 w-5" />
+                Manual Blog Post Generation
+              </CardTitle>
+              <CardDescription>
+                Generate a blog post for a specific keyword and platform
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="keyword">Keyword or Topic</Label>
+                  <Input
+                    id="keyword"
+                    placeholder="e.g., fitness motivation, vegan recipes, travel tips"
+                    value={manualGenForm.keyword}
+                    onChange={(e) => setManualGenForm({ ...manualGenForm, keyword: e.target.value })}
+                    onKeyPress={(e) => {
+                      if (e.key === "Enter" && !isGenerating) {
+                        handleManualGenerate();
+                      }
+                    }}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="platform">Platform</Label>
+                  <Select
+                    value={manualGenForm.platform}
+                    onValueChange={(value: "instagram" | "youtube" | "facebook") => 
+                      setManualGenForm({ ...manualGenForm, platform: value })
+                    }
+                  >
+                    <SelectTrigger id="platform">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="instagram">Instagram</SelectItem>
+                      <SelectItem value="youtube">YouTube</SelectItem>
+                      <SelectItem value="facebook">Facebook</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={handleManualGenerate}
+                    disabled={isGenerating || !manualGenForm.keyword.trim()}
+                    className="flex-1"
+                  >
+                    {isGenerating ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Generate Blog Post
+                      </>
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={handleTestGeneration}
+                    disabled={isTesting}
+                    variant="outline"
+                  >
+                    {isTesting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Testing...
+                      </>
+                    ) : (
+                      <>
+                        <TestTube className="mr-2 h-4 w-4" />
+                        Test Auto-Gen (2 posts)
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  💡 Tip: Use specific keywords for better SEO results. The post will be automatically optimized with hashtags, meta tags, and internal links.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Filters and Search */}
           <Card>

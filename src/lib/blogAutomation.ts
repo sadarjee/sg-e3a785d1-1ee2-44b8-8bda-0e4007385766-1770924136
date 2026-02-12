@@ -88,7 +88,7 @@ async function isDuplicateTopic(keyword: string, platform: Platform): Promise<bo
 }
 
 // Generate and save a single blog post to Supabase
-async function generateAndSaveBlog(keyword: string, platform: Platform): Promise<boolean | null> {
+export async function generateAndSaveBlog(keyword: string, platform: Platform): Promise<boolean | null> {
   try {
     console.log(`Generating blog for keyword: ${keyword} (${platform})`);
     
