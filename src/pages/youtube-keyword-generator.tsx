@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { SEO } from "@/components/SEO";
+import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -144,11 +145,10 @@ export default function YouTubeKeywordGenerator() {
   ];
 
   return (
-    <>
+    <Layout>
       <SEO 
-        title="Free YouTube Keyword Generator 2026 | SEO Tags & Title Ideas"
-        description="Generate SEO-optimized YouTube keywords, tags, and video title ideas. Free AI-powered tool to boost video rankings and increase views."
-        url="https://viralhashtagfinder.com/youtube-keyword-generator"
+        title="Free YouTube Keyword Generator - SEO Optimizer | ViralHashtagFinder"
+        description="Generate YouTube SEO keywords, title ideas, and tags instantly. Free AI-powered tool for video creators to boost discoverability."
       />
       
       <div className="min-h-screen bg-background">
@@ -546,6 +546,6 @@ export default function YouTubeKeywordGenerator() {
           </div>
         </footer>
       </div>
-    </>
+    </Layout>
   );
 }

@@ -10,6 +10,7 @@ import { Copy, Download, RefreshCw, Hash, Instagram, TrendingUp, ArrowRight } fr
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { GeneratedResult } from "@/types";
+import { Layout } from "@/components/Layout";
 
 export default function InstagramHashtagGenerator() {
   const [keyword, setKeyword] = useState("");
@@ -133,11 +134,10 @@ export default function InstagramHashtagGenerator() {
   ];
 
   return (
-    <>
+    <Layout>
       <SEO 
-        title="Free Instagram Hashtag Generator 2026 | Get 30 Viral Hashtags"
-        description="Generate 30 optimized Instagram hashtags instantly. Free AI-powered tool for maximum reach, engagement, and follower growth. Copy or download in seconds."
-        url="https://viralhashtagfinder.com/instagram-hashtag-generator"
+        title="Free Instagram Hashtag Generator - AI-Powered | ViralHashtagFinder"
+        description="Generate 30 optimized Instagram hashtags instantly. Free AI tool for content creators. Mix of trending and niche hashtags for maximum reach."
       />
       
       <div className="min-h-screen bg-background">
@@ -491,6 +491,6 @@ export default function InstagramHashtagGenerator() {
           </div>
         </footer>
       </div>
-    </>
+    </Layout>
   );
 }

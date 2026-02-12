@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { SEO } from "@/components/SEO";
+import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -133,11 +134,10 @@ export default function FacebookHashtagGenerator() {
   ];
 
   return (
-    <>
-      <SEO 
-        title="Free Facebook Hashtag Generator 2026 | Boost Engagement"
-        description="Generate engagement-focused Facebook hashtags instantly. Free AI tool to increase reach, likes, and shares on your Facebook posts."
-        url="https://viralhashtagfinder.com/facebook-hashtag-generator"
+    <Layout>
+      <SEO
+        title="Free Facebook Hashtag Generator - Engagement Optimizer | ViralHashtagFinder"
+        description="Generate Facebook hashtags and engagement-focused keywords instantly. Free AI tool for businesses and marketers."
       />
       
       <div className="min-h-screen bg-background">
@@ -521,6 +521,6 @@ export default function FacebookHashtagGenerator() {
           </div>
         </footer>
       </div>
-    </>
+    </Layout>
   );
 }

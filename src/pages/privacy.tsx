@@ -2,10 +2,11 @@ import React from "react";
 import { SEO } from "@/components/SEO";
 import Link from "next/link";
 import { Hash, Shield } from "lucide-react";
+import { Layout } from "@/components/Layout";
 
 export default function PrivacyPolicy() {
   return (
-    <>
+    <Layout>
       <SEO 
         title="Privacy Policy | ViralHashtagFinder"
         description="Learn how ViralHashtagFinder protects your privacy. We don't collect personal data or require registration."
@@ -245,6 +246,6 @@ export default function PrivacyPolicy() {
           </div>
         </footer>
       </div>
-    </>
+    </Layout>
   );
 }

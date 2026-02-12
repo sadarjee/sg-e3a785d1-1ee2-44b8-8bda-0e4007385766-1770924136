@@ -2,14 +2,14 @@ import React from "react";
 import { SEO } from "@/components/SEO";
 import Link from "next/link";
 import { Hash, FileText } from "lucide-react";
+import { Layout } from "@/components/Layout";
 
 export default function TermsOfService() {
   return (
-    <>
+    <Layout>
       <SEO 
-        title="Terms of Service | ViralHashtagFinder"
-        description="Read the terms and conditions for using ViralHashtagFinder's free hashtag and keyword generation service."
-        url="https://viralhashtagfinder.com/terms"
+        title="Terms of Service - ViralHashtagFinder"
+        description="Read our terms of service to understand the rules and guidelines for using ViralHashtagFinder."
       />
       
       <div className="min-h-screen bg-background">
@@ -290,6 +290,6 @@ export default function TermsOfService() {
           </div>
         </footer>
       </div>
-    </>
+    </Layout>
   );
 }

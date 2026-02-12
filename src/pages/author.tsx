@@ -2,14 +2,14 @@ import React from "react";
 import { SEO } from "@/components/SEO";
 import Link from "next/link";
 import { User, Award, Target, TrendingUp } from "lucide-react";
+import { Layout } from "@/components/Layout";
 
 export default function AuthorPage() {
   return (
-    <>
+    <Layout>
       <SEO
-        title="About the Author | ViralHashtagFinder"
-        description="Meet the social media marketing expert behind ViralHashtagFinder. Learn about our expertise in Instagram, YouTube, and Facebook growth strategies."
-        url="https://viralhashtagfinder.com/author"
+        title="About the Author - ViralHashtagFinder Team"
+        description="Learn about the team behind ViralHashtagFinder and our mission to help content creators succeed."
       />
       
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
@@ -226,6 +226,6 @@ export default function AuthorPage() {
           </div>
         </footer>
       </div>
-    </>
+    </Layout>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { SEO } from "@/components/SEO";
+import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, Hash, ArrowRight } from "lucide-react";
@@ -41,11 +42,10 @@ export default function TrendingPage() {
   };
 
   return (
-    <>
+    <Layout>
       <SEO
-        title="Trending Hashtags & Keywords | ViralHashtagFinder"
-        description="Discover the most popular and trending hashtags for Instagram, YouTube keywords, and Facebook. See what's generating the most searches right now."
-        url="https://viralhashtagfinder.com/trending"
+        title="Trending Hashtags & Keywords - ViralHashtagFinder"
+        description="Discover trending hashtags for Instagram, YouTube keywords, and Facebook tags. Real-time analytics and insights."
       />
 
       <div className="min-h-screen bg-background">
@@ -136,6 +136,6 @@ export default function TrendingPage() {
           </div>
         </footer>
       </div>
-    </>
+    </Layout>
   );
 }
