@@ -88,7 +88,7 @@ async function isDuplicateTopic(keyword: string, platform: Platform): Promise<bo
 }
 
 // Generate and save a single blog post to Supabase
-export async function generateAndSaveBlog(keyword: string, platform: Platform): Promise<boolean | null> {
+export async function generateAndSaveBlog(keyword: string, platform: Platform) {
   try {
     console.log(`Generating blog for keyword: ${keyword} (${platform})`);
     
@@ -96,7 +96,7 @@ export async function generateAndSaveBlog(keyword: string, platform: Platform): 
     const isDuplicate = await isDuplicateTopic(keyword, platform);
     if (isDuplicate) {
       console.log(`Skipping duplicate topic: ${keyword}`);
-      return false;
+      return null;
     }
     
     // Generate hashtags/keywords based on platform
@@ -139,10 +139,10 @@ export async function generateAndSaveBlog(keyword: string, platform: Platform): 
     };
     
     // Save to Supabase
-    await createBlogPost(blogPost);
+    const createdPost = await createBlogPost(blogPost);
     
     console.log(`✅ Successfully generated and saved: ${slug}`);
-    return true;
+    return createdPost;
   } catch (error) {
     console.error(`Error generating blog for keyword "${keyword}":`, error);
     return null;
@@ -163,10 +163,8 @@ export async function runDailyBlogGeneration(count: number = 10): Promise<{
   for (const { keyword, platform } of keywords) {
     const result = await generateAndSaveBlog(keyword, platform);
     
-    if (result === true) {
+    if (result) {
       results.success++;
-    } else if (result === false) {
-      results.skipped++;
     } else {
       results.failed++;
     }
