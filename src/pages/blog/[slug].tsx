@@ -4,7 +4,7 @@ import { SEO } from "@/components/SEO";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Copy, ArrowLeft, TrendingUp } from "lucide-react";
+import { Copy, ArrowLeft, TrendingUp, User } from "lucide-react";
 import Link from "next/link";
 import fs from "fs";
 import path from "path";
@@ -35,8 +35,9 @@ export default function BlogPage({ post, faqs }: BlogPageProps) {
     "datePublished": post.createdAt,
     "dateModified": post.updatedAt,
     "author": {
-      "@type": "Organization",
-      "name": "ViralHashtagFinder"
+      "@type": "Person",
+      "name": "Social Media Marketing Expert",
+      "url": "https://viralhashtagfinder.com/author"
     },
     "publisher": {
       "@type": "Organization",
