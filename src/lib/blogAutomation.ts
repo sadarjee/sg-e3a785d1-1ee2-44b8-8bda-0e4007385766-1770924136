@@ -1,569 +1,212 @@
 import { generateSlug } from "./blogGenerator";
 import { 
   generateInstagramHashtags, 
-  generateYouTubeKeywords, 
-  generateFacebookHashtags, 
-  generateBlogContent 
+  generateYouTubeKeywords,
+  generateFacebookHashtags,
+  generateBlogContent
 } from "./openai";
-import { Platform, BlogPost } from "@/types";
-import fs from "fs";
-import path from "path";
+import { Platform } from "@/types";
+import { createBlogPost, getRelatedPosts, searchPostsByKeyword } from "@/services/blogService";
 
-// Keyword pool for daily blog generation
-const keywordPool = {
-  instagram: [
-    "fitness motivation",
-    "travel photography",
-    "food blogger",
-    "fashion style",
-    "digital marketing",
-    "small business tips",
-    "content creator",
-    "photography tips",
-    "real estate marketing",
-    "personal branding",
-    "beauty influencer",
-    "pet lover",
-    "lifestyle blogger",
-    "entrepreneur mindset",
-    "social media growth",
-    "wedding photography",
-    "sustainable living",
-    "home decor ideas",
-    "makeup tutorial",
-    "fitness journey",
-    "travel influencer",
-    "food photography",
-    "fashion trends 2024",
-    "digital nomad",
-    "personal trainer",
-    "skincare routine",
-    "interior design",
-    "yoga practice",
-    "healthy recipes",
-    "business coach"
-  ],
-  youtube: [
-    "gaming channel growth",
-    "tech review channel",
-    "cooking tutorial",
-    "fitness workout videos",
-    "educational content",
-    "vlog tips",
-    "product review strategy",
-    "music channel promotion",
-    "tutorial videos",
-    "comedy sketches",
-    "travel vlogs",
-    "diy projects",
-    "unboxing videos",
-    "reaction videos",
-    "how to videos",
-    "podcast clips",
-    "live streaming tips",
-    "gaming highlights",
-    "beauty tutorials",
-    "car reviews",
-    "real estate tours",
-    "motivation speeches",
-    "financial advice",
-    "coding tutorials",
-    "language learning",
-    "animation channel",
-    "sports highlights",
-    "health tips",
-    "parenting advice",
-    "pet training"
-  ],
-  facebook: [
-    "local business marketing",
-    "community engagement",
-    "event promotion",
-    "group management",
-    "customer service tips",
-    "brand awareness",
-    "nonprofit fundraising",
-    "local events",
-    "small business growth",
-    "facebook marketplace",
-    "restaurant promotion",
-    "real estate listings",
-    "political campaigns",
-    "church community",
-    "sports team updates",
-    "school announcements",
-    "garage sale",
-    "neighborhood watch",
-    "charity events",
-    "book club",
-    "fitness classes",
-    "art exhibitions",
-    "music events",
-    "farmers market",
-    "job postings",
-    "apartment rentals",
-    "car sales",
-    "local services",
-    "pet adoption",
-    "yard services"
-  ]
+// Topic clusters for organized content generation
+const TOPIC_CLUSTERS = {
+  instagram: {
+    pillar: "instagram-hashtags",
+    topics: [
+      "fitness", "fashion", "food", "travel", "photography", "beauty", 
+      "lifestyle", "business", "motivation", "art", "pets", "nature",
+      "health", "yoga", "dance", "music", "gaming", "sports",
+      "realestate", "marketing", "entrepreneur", "wedding", "baby",
+      "diy", "crafts", "home", "garden", "books", "coffee"
+    ]
+  },
+  youtube: {
+    pillar: "youtube-keywords",
+    topics: [
+      "tutorial", "vlog", "gaming", "review", "unboxing", "howto",
+      "cooking", "fitness", "makeup", "tech", "music", "comedy",
+      "education", "animation", "podcast", "interview", "documentary",
+      "travel", "finance", "productivity", "software", "mobile",
+      "app", "gadget", "camera", "editing", "streaming"
+    ]
+  },
+  facebook: {
+    pillar: "facebook-hashtags",
+    topics: [
+      "localbusiness", "community", "events", "nonprofit", "charity",
+      "family", "parenting", "education", "news", "politics",
+      "healthyliving", "recipes", "smallbusiness", "ecommerce", "sales",
+      "customer", "service", "networking", "professional", "career",
+      "leadership", "teamwork", "innovation", "technology", "science"
+    ]
+  }
 };
 
-// Topic categories for clustering
-const topicClusters = {
-  instagram: [
-    { category: "Business & Marketing", keywords: ["small business tips", "digital marketing", "entrepreneur mindset", "personal branding", "business coach"] },
-    { category: "Health & Fitness", keywords: ["fitness motivation", "fitness journey", "personal trainer", "yoga practice", "healthy recipes"] },
-    { category: "Creative Content", keywords: ["travel photography", "food blogger", "photography tips", "food photography", "content creator"] },
-    { category: "Lifestyle & Fashion", keywords: ["fashion style", "beauty influencer", "lifestyle blogger", "fashion trends 2024", "home decor ideas"] }
-  ],
-  youtube: [
-    { category: "Gaming & Entertainment", keywords: ["gaming channel growth", "gaming highlights", "reaction videos", "comedy sketches", "live streaming tips"] },
-    { category: "Education & Tutorials", keywords: ["tutorial videos", "how to videos", "coding tutorials", "educational content", "language learning"] },
-    { category: "Lifestyle & Vlogs", keywords: ["travel vlogs", "vlog tips", "diy projects", "parenting advice", "pet training"] },
-    { category: "Tech & Reviews", keywords: ["tech review channel", "product review strategy", "unboxing videos", "car reviews", "animation channel"] }
-  ],
-  facebook: [
-    { category: "Local Business", keywords: ["local business marketing", "small business growth", "restaurant promotion", "facebook marketplace", "local services"] },
-    { category: "Community & Events", keywords: ["community engagement", "event promotion", "local events", "charity events", "neighborhood watch"] },
-    { category: "Organizations", keywords: ["nonprofit fundraising", "church community", "sports team updates", "school announcements", "book club"] },
-    { category: "Services & Classifieds", keywords: ["real estate listings", "job postings", "apartment rentals", "car sales", "pet adoption"] }
-  ]
-};
-
-export interface DailyBlogTask {
-  date: string;
-  postsGenerated: number;
-  topics: string[];
-  errors: string[];
-}
-
-export interface BlogMetadata {
-  slug: string;
-  title: string;
-  platform: Platform;
-  keyword: string;
-  category: string;
-  publishedAt: string;
-  inboundLinks: number;
-  outboundLinks: string[];
-}
-
-/**
- * Select 10 diverse keywords for daily blog generation
- */
-export function selectDailyKeywords(): Array<{ platform: Platform; keyword: string; category: string }> {
-  const selected: Array<{ platform: Platform; keyword: string; category: string }> = [];
+// Generate keywords with variety
+function generateDailyKeywords(count: number = 10): Array<{ keyword: string; platform: Platform }> {
+  const keywords: Array<{ keyword: string; platform: Platform }> = [];
   const platforms: Platform[] = ["instagram", "youtube", "facebook"];
   
-  // Distribute evenly across platforms (3-4 posts per platform)
-  const postsPerPlatform = Math.floor(10 / platforms.length);
-  const remainder = 10 % platforms.length;
+  // Distribute evenly across platforms
+  const perPlatform = Math.floor(count / 3);
   
-  platforms.forEach((platform, index) => {
-    const count = postsPerPlatform + (index < remainder ? 1 : 0);
-    const pool = keywordPool[platform];
-    const clusters = topicClusters[platform];
+  platforms.forEach((platform) => {
+    const topics = TOPIC_CLUSTERS[platform].topics;
     
-    // Select keywords ensuring diversity across categories
-    const usedCategories = new Set<string>();
-    let attempts = 0;
-    
-    while (selected.filter(s => s.platform === platform).length < count && attempts < 100) {
-      const keyword = pool[Math.floor(Math.random() * pool.length)];
+    for (let i = 0; i < perPlatform; i++) {
+      const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+      const variations = [
+        randomTopic,
+        `${randomTopic} tips`,
+        `best ${randomTopic}`,
+        `${randomTopic} ideas`,
+        `${randomTopic} 2024`,
+        `${randomTopic} guide`,
+        `${randomTopic} for beginners`
+      ];
       
-      // Find which category this keyword belongs to
-      const cluster = clusters.find(c => c.keywords.includes(keyword));
-      const category = cluster?.category || "General";
-      
-      // Ensure we don't have too many from same category
-      const categoryCount = selected.filter(s => s.category === category).length;
-      
-      if (categoryCount < 2 && !selected.find(s => s.keyword === keyword)) {
-        selected.push({ platform, keyword, category });
-        usedCategories.add(category);
-      }
-      
-      attempts++;
+      const keyword = variations[Math.floor(Math.random() * variations.length)];
+      keywords.push({ keyword, platform });
     }
   });
   
-  return selected;
+  // Fill remaining slots randomly
+  while (keywords.length < count) {
+    const platform = platforms[Math.floor(Math.random() * platforms.length)];
+    const topics = TOPIC_CLUSTERS[platform].topics;
+    const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+    keywords.push({ keyword: randomTopic, platform });
+  }
+  
+  return keywords;
 }
 
-/**
- * Generate a single blog post and save to filesystem
- */
-export async function generateAndSaveBlog(
-  platform: Platform,
-  keyword: string,
-  category: string
-): Promise<BlogMetadata | null> {
+// Check for duplicate topics to prevent keyword cannibalization
+async function isDuplicateTopic(keyword: string, platform: Platform): Promise<boolean> {
+  const existingPosts = await searchPostsByKeyword(keyword, 5);
+  return existingPosts.length > 0;
+}
+
+// Generate and save a single blog post to Supabase
+async function generateAndSaveBlog(keyword: string, platform: Platform): Promise<boolean> {
   try {
-    // 1. Generate Hashtags/Keywords based on platform
-    let hashtags: string[] = [];
+    console.log(`Generating blog for keyword: ${keyword} (${platform})`);
     
+    // Check for duplicates
+    const isDuplicate = await isDuplicateTopic(keyword, platform);
+    if (isDuplicate) {
+      console.log(`Skipping duplicate topic: ${keyword}`);
+      return false;
+    }
+    
+    // Generate hashtags/keywords based on platform
+    let hashtags: string[] = [];
     if (platform === "instagram") {
       hashtags = await generateInstagramHashtags(keyword);
     } else if (platform === "youtube") {
-      const ytResult = await generateYouTubeKeywords(keyword);
-      hashtags = ytResult.tags; // Use tags as hashtags/keywords
+      hashtags = await generateYouTubeKeywords(keyword);
     } else if (platform === "facebook") {
-      const fbResult = await generateFacebookHashtags(keyword);
-      hashtags = fbResult.hashtags;
+      hashtags = await generateFacebookHashtags(keyword);
     }
-
-    // 2. Generate Blog Content using AI
-    const aiContent = await generateBlogContent(keyword, platform);
-
-    // 3. Construct Blog Post Object
+    
+    // Get related posts for internal linking
+    const relatedPosts = await getRelatedPosts(keyword, platform, undefined, 5);
+    const relatedTopics = relatedPosts.map((p) => p.keyword);
+    
+    // Generate blog content using AI
+    const blogContent = await generateBlogContent(keyword, platform, hashtags, relatedTopics);
+    
+    // Create slug
     const slug = generateSlug(keyword, platform);
     
-    const blogPost: BlogPost = {
+    // Prepare blog post data
+    const blogPost = {
       slug,
-      title: aiContent.title,
-      metaDescription: aiContent.metaDescription,
-      content: aiContent.content,
+      title: blogContent.title,
+      meta_description: blogContent.metaDescription,
+      content: blogContent.content,
       platform,
       keyword,
-      hashtags: hashtags.slice(0, 30), // Limit to 30
-      relatedPosts: [], // Will be filled by internal linking logic later
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      keywords: blogContent.relatedKeywords,
+      faqs: blogContent.faqs,
+      status: "published" as const,
+      is_ai_generated: true,
+      internal_links: relatedPosts.map((p) => `/blog/${p.slug}`),
+      related_posts: relatedPosts.map((p) => p.id),
+      published_at: new Date().toISOString()
     };
     
-    // Create metadata
-    const metadata: BlogMetadata = {
-      slug: blogPost.slug,
-      title: blogPost.title,
-      platform,
-      keyword,
-      category,
-      publishedAt: new Date().toISOString(),
-      inboundLinks: 0,
-      outboundLinks: []
-    };
+    // Save to Supabase
+    await createBlogPost(blogPost);
     
-    // Save blog post to filesystem
-    const blogsDir = path.join(process.cwd(), "src", "data", "blogs");
-    if (!fs.existsSync(blogsDir)) {
-      fs.mkdirSync(blogsDir, { recursive: true });
-    }
-    
-    const filePath = path.join(blogsDir, `${blogPost.slug}.json`);
-    fs.writeFileSync(filePath, JSON.stringify(blogPost, null, 2));
-    
-    // Save metadata
-    const metadataDir = path.join(process.cwd(), "src", "data", "metadata");
-    if (!fs.existsSync(metadataDir)) {
-      fs.mkdirSync(metadataDir, { recursive: true });
-    }
-    
-    const metadataPath = path.join(metadataDir, `${blogPost.slug}.json`);
-    fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2));
-    
-    return metadata;
+    console.log(`✅ Successfully generated and saved: ${slug}`);
+    return true;
   } catch (error) {
     console.error(`Error generating blog for keyword "${keyword}":`, error);
     return null;
   }
 }
 
-/**
- * Load all blog metadata
- */
-export function loadAllBlogMetadata(): BlogMetadata[] {
-  const metadataDir = path.join(process.cwd(), "src", "data", "metadata");
+// Main function to run daily blog generation
+export async function runDailyBlogGeneration(count: number = 10): Promise<{
+  success: number;
+  failed: number;
+  skipped: number;
+}> {
+  console.log(`Starting daily blog generation (${count} posts)...`);
   
-  if (!fs.existsSync(metadataDir)) {
-    return [];
+  const keywords = generateDailyKeywords(count);
+  const results = { success: 0, failed: 0, skipped: 0 };
+  
+  for (const { keyword, platform } of keywords) {
+    const result = await generateAndSaveBlog(keyword, platform);
+    
+    if (result === true) {
+      results.success++;
+    } else if (result === false) {
+      results.skipped++;
+    } else {
+      results.failed++;
+    }
+    
+    // Rate limiting: wait 2 seconds between generations to avoid API limits
+    await new Promise((resolve) => setTimeout(resolve, 2000));
   }
   
-  const files = fs.readdirSync(metadataDir);
-  const metadata: BlogMetadata[] = [];
-  
-  files.forEach(file => {
-    if (file.endsWith(".json")) {
-      const filePath = path.join(metadataDir, file);
-      const content = fs.readFileSync(filePath, "utf-8");
-      metadata.push(JSON.parse(content));
-    }
-  });
-  
-  return metadata;
+  console.log(`Daily blog generation complete:`, results);
+  return results;
 }
 
-/**
- * Find related blog posts for internal linking
- */
-export function findRelatedPosts(
-  currentSlug: string,
-  currentKeyword: string,
-  currentPlatform: Platform,
-  currentCategory: string,
-  limit: number = 5
-): BlogMetadata[] {
-  const allMetadata = loadAllBlogMetadata();
-  const related: Array<{ post: BlogMetadata; score: number }> = [];
+// Fix orphan pages by adding internal links
+export async function fixOrphanPages(): Promise<number> {
+  const { findOrphanPosts, updateBlogPost, getRelatedPosts } = await import("@/services/blogService");
   
-  allMetadata.forEach(post => {
-    if (post.slug === currentSlug) return;
-    
-    let score = 0;
-    
-    // Same platform = high relevance
-    if (post.platform === currentPlatform) score += 3;
-    
-    // Same category = high relevance
-    if (post.category === currentCategory) score += 4;
-    
-    // Keyword overlap
-    const currentWords = currentKeyword.toLowerCase().split(" ");
-    const postWords = post.keyword.toLowerCase().split(" ");
-    const overlap = currentWords.filter(w => postWords.includes(w)).length;
-    score += overlap * 2;
-    
-    // Title similarity
-    if (post.title.toLowerCase().includes(currentKeyword.toLowerCase())) {
-      score += 2;
-    }
-    
-    if (score > 0) {
-      related.push({ post, score });
-    }
-  });
-  
-  // Sort by score and return top results
-  return related
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map(r => r.post);
-}
-
-/**
- * Update internal links in blog posts
- */
-export function updateInternalLinks(slug: string, relatedSlugs: string[]): void {
-  const blogsDir = path.join(process.cwd(), "src", "data", "blogs");
-  const filePath = path.join(blogsDir, `${slug}.json`);
-  
-  if (!fs.existsSync(filePath)) return;
-  
-  const content = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-  content.relatedPosts = relatedSlugs;
-  
-  fs.writeFileSync(filePath, JSON.stringify(content, null, 2));
-  
-  // Update metadata
-  const metadataDir = path.join(process.cwd(), "src", "data", "metadata");
-  const metadataPath = path.join(metadataDir, `${slug}.json`);
-  
-  if (fs.existsSync(metadataPath)) {
-    const metadata = JSON.parse(fs.readFileSync(metadataPath, "utf-8"));
-    metadata.outboundLinks = relatedSlugs;
-    fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2));
-  }
-  
-  // Update inbound link counts for related posts
-  relatedSlugs.forEach(relatedSlug => {
-    const relatedMetadataPath = path.join(metadataDir, `${relatedSlug}.json`);
-    if (fs.existsSync(relatedMetadataPath)) {
-      const relatedMetadata = JSON.parse(fs.readFileSync(relatedMetadataPath, "utf-8"));
-      relatedMetadata.inboundLinks = (relatedMetadata.inboundLinks || 0) + 1;
-      fs.writeFileSync(relatedMetadataPath, JSON.stringify(relatedMetadata, null, 2));
-    }
-  });
-}
-
-/**
- * Find and fix orphan pages (pages with no inbound links)
- */
-export function findOrphanPages(): BlogMetadata[] {
-  const allMetadata = loadAllBlogMetadata();
-  return allMetadata.filter(post => (post.inboundLinks || 0) === 0);
-}
-
-/**
- * Automatically link orphan pages to related content
- */
-export function fixOrphanPages(): number {
-  const orphans = findOrphanPages();
+  const orphans = await findOrphanPosts();
   let fixed = 0;
   
-  orphans.forEach(orphan => {
-    // Find posts that could link to this orphan
-    const related = findRelatedPosts(
-      orphan.slug,
-      orphan.keyword,
-      orphan.platform,
-      orphan.category,
-      3
-    );
-    
-    if (related.length > 0) {
-      // Add link from related posts to orphan
-      related.forEach(relatedPost => {
-        const blogsDir = path.join(process.cwd(), "src", "data", "blogs");
-        const filePath = path.join(blogsDir, `${relatedPost.slug}.json`);
-        
-        if (fs.existsSync(filePath)) {
-          const content = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-          if (!content.relatedPosts) content.relatedPosts = [];
-          
-          if (!content.relatedPosts.includes(orphan.slug)) {
-            content.relatedPosts.push(orphan.slug);
-            fs.writeFileSync(filePath, JSON.stringify(content, null, 2));
-            
-            // Update metadata
-            const metadataDir = path.join(process.cwd(), "src", "data", "metadata");
-            const metadataPath = path.join(metadataDir, `${relatedPost.slug}.json`);
-            
-            if (fs.existsSync(metadataPath)) {
-              const metadata = JSON.parse(fs.readFileSync(metadataPath, "utf-8"));
-              if (!metadata.outboundLinks) metadata.outboundLinks = [];
-              metadata.outboundLinks.push(orphan.slug);
-              fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2));
-            }
-            
-            // Update orphan inbound count
-            const orphanMetadataPath = path.join(metadataDir, `${orphan.slug}.json`);
-            if (fs.existsSync(orphanMetadataPath)) {
-              const orphanMetadata = JSON.parse(fs.readFileSync(orphanMetadataPath, "utf-8"));
-              orphanMetadata.inboundLinks = (orphanMetadata.inboundLinks || 0) + 1;
-              fs.writeFileSync(orphanMetadataPath, JSON.stringify(orphanMetadata, null, 2));
-            }
-          }
-        }
-      });
+  for (const orphan of orphans) {
+    try {
+      // Find related posts
+      const related = await getRelatedPosts(orphan.keyword || orphan.slug, orphan.platform || "instagram", orphan.id, 5);
       
-      fixed++;
+      if (related.length > 0) {
+        await updateBlogPost(orphan.id, {
+          internal_links: related.map((p) => `/blog/${p.slug}`),
+          related_posts: related.map((p) => p.id)
+        });
+        fixed++;
+      }
+    } catch (error) {
+      console.error(`Error fixing orphan ${orphan.slug}:`, error);
     }
-  });
+  }
   
+  console.log(`Fixed ${fixed} orphan pages`);
   return fixed;
 }
 
-/**
- * Main daily blog generation function
- */
-export async function runDailyBlogGeneration(): Promise<DailyBlogTask> {
-  const task: DailyBlogTask = {
-    date: new Date().toISOString(),
-    postsGenerated: 0,
-    topics: [],
-    errors: []
-  };
-  
-  try {
-    // Select 10 keywords
-    const keywords = selectDailyKeywords();
-    
-    // Generate blogs sequentially to avoid rate limiting
-    for (const { platform, keyword, category } of keywords) {
-      try {
-        const metadata = await generateAndSaveBlog(platform, keyword, category);
-        
-        if (metadata) {
-          task.postsGenerated++;
-          task.topics.push(`${platform}:${keyword}`);
-          
-          // Find and add internal links
-          const related = findRelatedPosts(
-            metadata.slug,
-            keyword,
-            platform,
-            category,
-            5
-          );
-          
-          updateInternalLinks(
-            metadata.slug,
-            related.map(r => r.slug)
-          );
-          
-          // Add small delay to avoid rate limiting
-          await new Promise(resolve => setTimeout(resolve, 2000));
-        }
-      } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : String(error);
-        task.errors.push(`${keyword}: ${errorMsg}`);
-      }
-    }
-    
-    // Fix any orphan pages after generation
-    const orphansFixed = fixOrphanPages();
-    console.log(`Fixed ${orphansFixed} orphan pages`);
-    
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : String(error);
-    task.errors.push(`System error: ${errorMsg}`);
-  }
-  
-  // Save task log
-  const logsDir = path.join(process.cwd(), "src", "data", "logs");
-  if (!fs.existsSync(logsDir)) {
-    fs.mkdirSync(logsDir, { recursive: true });
-  }
-  
-  const logPath = path.join(logsDir, `${new Date().toISOString().split("T")[0]}.json`);
-  fs.writeFileSync(logPath, JSON.stringify(task, null, 2));
-  
-  return task;
-}
-
-/**
- * Check for duplicate content similarity
- */
-export function checkDuplicateContent(newContent: string, existingPosts: string[]): boolean {
-  // Simple similarity check - can be enhanced with more sophisticated algorithms
-  const newWords = new Set(newContent.toLowerCase().split(/\s+/));
-  
-  for (const existingSlug of existingPosts) {
-    const blogsDir = path.join(process.cwd(), "src", "data", "blogs");
-    const filePath = path.join(blogsDir, `${existingSlug}.json`);
-    
-    if (fs.existsSync(filePath)) {
-      const existing = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-      const existingWords = new Set(existing.content.toLowerCase().split(/\s+/));
-      
-      // Calculate overlap
-      const overlap = [...newWords].filter(w => existingWords.has(w)).length;
-      const similarity = overlap / Math.max(newWords.size, existingWords.size);
-      
-      // If more than 50% similar, consider it duplicate
-      if (similarity > 0.5) {
-        return true;
-      }
-    }
-  }
-  
-  return false;
-}
-
-/**
- * Get blog statistics
- */
-export function getBlogStats() {
-  const allMetadata = loadAllBlogMetadata();
-  const orphans = findOrphanPages();
-  
-  const platformCounts = {
-    instagram: allMetadata.filter(p => p.platform === "instagram").length,
-    youtube: allMetadata.filter(p => p.platform === "youtube").length,
-    facebook: allMetadata.filter(p => p.platform === "facebook").length
-  };
-  
-  const categoryCounts: Record<string, number> = {};
-  allMetadata.forEach(post => {
-    categoryCounts[post.category] = (categoryCounts[post.category] || 0) + 1;
-  });
-  
-  return {
-    totalPosts: allMetadata.length,
-    platformCounts,
-    categoryCounts,
-    orphanCount: orphans.length,
-    avgInboundLinks: allMetadata.reduce((sum, p) => sum + (p.inboundLinks || 0), 0) / allMetadata.length,
-    avgOutboundLinks: allMetadata.reduce((sum, p) => sum + (p.outboundLinks?.length || 0), 0) / allMetadata.length
-  };
+// Get blog generation statistics
+export async function getBlogGenerationStats() {
+  const { getBlogStats } = await import("@/services/blogService");
+  return await getBlogStats();
 }
