@@ -1,277 +1,297 @@
 import React from "react";
 import { GetStaticProps, GetStaticPaths } from "next";
 import { SEO } from "@/components/SEO";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Layout } from "@/components/Layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Copy, ArrowLeft, TrendingUp, User } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import Link from "next/link";
-import fs from "fs";
-import path from "path";
-import { BlogPost, FAQItem } from "@/types";
-import { useToast } from "@/hooks/use-toast";
+import { Calendar, Eye, User, ArrowLeft, ExternalLink } from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
 
-interface BlogPageProps {
+type BlogPost = Database["public"]["Tables"]["blog_posts"]["Row"];
+type FAQItem = { question: string; answer: string };
+
+interface BlogPostProps {
   post: BlogPost;
-  faqs: FAQItem[];
 }
 
-export default function BlogPage({ post, faqs }: BlogPageProps) {
-  const { toast } = useToast();
+export default function BlogPostPage({ post }: BlogPostProps) {
+  const faqs = (post.faqs as FAQItem[]) || [];
+  const internalLinks = (post.internal_links as string[]) || [];
+  const relatedKeywords = (post.keywords as string[]) || [];
 
-  const copyHashtags = () => {
-    navigator.clipboard.writeText(post.hashtags.join(" "));
-    toast({
-      title: "Copied!",
-      description: "Hashtags copied to clipboard"
-    });
+  const platformColors: Record<string, string> = {
+    instagram: "bg-pink-100 text-pink-800 dark:bg-pink-900 dark:text-pink-200",
+    youtube: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+    facebook: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
   };
 
-  const jsonLd = {
+  const platformUrls: Record<string, string> = {
+    instagram: "/instagram-hashtag-generator",
+    youtube: "/youtube-keyword-generator",
+    facebook: "/facebook-hashtag-generator"
+  };
+
+  // Schema.org structured data for Article
+  const articleSchema = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": post.title,
-    "description": post.metaDescription,
-    "datePublished": post.createdAt,
-    "dateModified": post.updatedAt,
-    "author": {
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.meta_description,
+    datePublished: post.published_at || post.created_at,
+    dateModified: post.updated_at,
+    author: {
       "@type": "Person",
-      "name": "Social Media Marketing Expert",
-      "url": "https://viralhashtagfinder.com/author"
+      name: "ViralHashtagFinder Team",
+      url: "https://viralhashtagfinder.com/author"
     },
-    "publisher": {
+    publisher: {
       "@type": "Organization",
-      "name": "ViralHashtagFinder",
-      "logo": {
+      name: "ViralHashtagFinder",
+      logo: {
         "@type": "ImageObject",
-        "url": "https://viralhashtagfinder.com/og-image.png"
+        url: "https://viralhashtagfinder.com/og-image.png"
       }
     },
-    "mainEntityOfPage": {
+    mainEntityOfPage: {
       "@type": "WebPage",
       "@id": `https://viralhashtagfinder.com/blog/${post.slug}`
     }
   };
 
-  const faqJsonLd = {
+  // Schema.org structured data for FAQs
+  const faqSchema = faqs.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    "mainEntity": faqs.map(faq => ({
+    mainEntity: faqs.map((faq) => ({
       "@type": "Question",
-      "name": faq.question,
-      "acceptedAnswer": {
+      name: faq.question,
+      acceptedAnswer: {
         "@type": "Answer",
-        "text": faq.answer
+        text: faq.answer
       }
     }))
-  };
+  } : null;
 
   return (
-    <>
+    <Layout>
       <SEO
         title={post.title}
-        description={post.metaDescription}
-        url={`https://viralhashtagfinder.com/blog/${post.slug}`}
-      />
-      
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        description={post.meta_description || ""}
       />
 
-      <div className="min-h-screen bg-background">
-        <header className="border-b border-border">
-          <div className="container py-4">
-            <Link 
-              href="/"
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Back to homepage"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Generator
-            </Link>
-          </div>
-        </header>
+      {/* Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+      />
+      {faqSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        />
+      )}
 
-        <main className="container py-12">
-          <article className="max-w-4xl mx-auto">
-            <header className="mb-8">
-              <Badge variant="secondary" className="mb-4">
-                {post.platform.charAt(0).toUpperCase() + post.platform.slice(1)} Hashtags
+      <article className="container mx-auto px-4 py-12">
+        <div className="max-w-4xl mx-auto space-y-8">
+          {/* Back Button */}
+          <Link href="/blog">
+            <Button variant="ghost" size="sm">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Blog
+            </Button>
+          </Link>
+
+          {/* Article Header */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className={platformColors[post.platform || "instagram"]}>
+                {post.platform}
               </Badge>
-              <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                {post.title}
-              </h1>
-              <p className="text-lg text-muted-foreground">
-                {post.metaDescription}
-              </p>
-              <div className="flex items-center gap-4 mt-6 text-sm text-muted-foreground">
-                <time dateTime={post.updatedAt}>
-                  Updated: {new Date(post.updatedAt).toLocaleDateString("en-US", {
+              {post.is_ai_generated && (
+                <Badge variant="outline">AI Generated</Badge>
+              )}
+            </div>
+
+            <h1 className="text-4xl md:text-5xl font-bold leading-tight">
+              {post.title}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <User className="h-4 w-4" />
+                <Link href="/author" className="hover:underline">
+                  ViralHashtagFinder Team
+                </Link>
+              </div>
+              <div className="flex items-center gap-1">
+                <Calendar className="h-4 w-4" />
+                <time dateTime={post.published_at || post.created_at || ""}>
+                  {new Date(post.published_at || post.created_at || "").toLocaleDateString("en-US", {
                     year: "numeric",
                     month: "long",
                     day: "numeric"
                   })}
                 </time>
               </div>
-            </header>
+              <div className="flex items-center gap-1">
+                <Eye className="h-4 w-4" />
+                <span>{post.view_count || 0} views</span>
+              </div>
+            </div>
+          </div>
 
-            <Card className="mb-8">
+          <Separator />
+
+          {/* Article Content */}
+          <div 
+            className="prose prose-lg dark:prose-invert max-w-none"
+            dangerouslySetInnerHTML={{ __html: post.content || "" }}
+          />
+
+          {/* Related Keywords */}
+          {relatedKeywords.length > 0 && (
+            <Card>
               <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span>Quick Copy Hashtags</span>
-                  <Button
-                    size="sm"
-                    onClick={copyHashtags}
-                    aria-label="Copy all hashtags to clipboard"
-                  >
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copy All
-                  </Button>
-                </CardTitle>
+                <CardTitle>Related Keywords</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">
-                  {post.hashtags.slice(0, 30).map((tag, index) => (
-                    <Badge
-                      key={index}
-                      variant="secondary"
-                      className="cursor-pointer hover:bg-secondary/80 transition-colors"
-                      onClick={() => {
-                        navigator.clipboard.writeText(tag);
-                        toast({ title: "Copied!", description: `${tag} copied` });
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          navigator.clipboard.writeText(tag);
-                          toast({ title: "Copied!", description: `${tag} copied` });
-                        }
-                      }}
-                      aria-label={`Copy hashtag ${tag}`}
-                    >
-                      {tag}
+                  {relatedKeywords.map((keyword, index) => (
+                    <Badge key={index} variant="secondary">
+                      {keyword}
                     </Badge>
                   ))}
                 </div>
               </CardContent>
             </Card>
+          )}
 
-            <div 
-              className="prose prose-slate dark:prose-invert max-w-none mb-12"
-              dangerouslySetInnerHTML={{ __html: post.content.replace(/\n/g, "<br/>") }}
-            />
-
-            <section className="mb-12" aria-labelledby="faq-heading">
-              <h2 id="faq-heading" className="text-3xl font-bold text-foreground mb-6">
-                Frequently Asked Questions
-              </h2>
-              <div className="space-y-6">
+          {/* FAQs */}
+          {faqs.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Frequently Asked Questions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
                 {faqs.map((faq, index) => (
-                  <div key={index} className="border-b border-border pb-6 last:border-0">
-                    <h3 className="text-xl font-semibold text-foreground mb-3">
-                      {faq.question}
-                    </h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      {faq.answer}
-                    </p>
+                  <div key={index} className="space-y-2">
+                    <h3 className="text-lg font-semibold">{faq.question}</h3>
+                    <p className="text-muted-foreground">{faq.answer}</p>
+                    {index < faqs.length - 1 && <Separator className="mt-4" />}
                   </div>
                 ))}
-              </div>
-            </section>
-
-            {post.relatedPosts.length > 0 && (
-              <section className="mb-12" aria-labelledby="related-heading">
-                <div className="flex items-center gap-3 mb-6">
-                  <TrendingUp className="w-6 h-6 text-primary" />
-                  <h2 id="related-heading" className="text-2xl font-bold text-foreground">
-                    Related Hashtag Guides
-                  </h2>
-                </div>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {post.relatedPosts.slice(0, 6).map((relatedSlug, index) => (
-                    <Link
-                      key={index}
-                      href={`/blog/${relatedSlug}`}
-                      className="block p-4 border border-border rounded-lg hover:border-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                      aria-label={`View guide: ${relatedSlug.replace(/-/g, " ")}`}
-                    >
-                      <p className="font-medium text-foreground capitalize">
-                        {relatedSlug.replace(/-/g, " ").replace(/hashtags for/i, "")}
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        View hashtag guide
-                      </p>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <Card className="bg-primary/5 border-primary/20">
-              <CardContent className="pt-6">
-                <h2 className="text-2xl font-bold text-foreground mb-4">
-                  Generate Your Own Hashtags
-                </h2>
-                <p className="text-muted-foreground mb-6">
-                  Use our free tool to generate optimized hashtags for any keyword or topic.
-                </p>
-                <Link href="/">
-                  <Button size="lg" className="w-full sm:w-auto">
-                    Try Hashtag Generator
-                  </Button>
-                </Link>
               </CardContent>
             </Card>
-          </article>
-        </main>
+          )}
 
-        <footer className="border-t border-border mt-20">
-          <div className="container py-8">
-            <div className="text-center text-sm text-muted-foreground">
-              <p>&copy; {new Date().getFullYear()} ViralHashtagFinder. All rights reserved.</p>
+          {/* CTA Card */}
+          <Card className="bg-primary text-primary-foreground">
+            <CardContent className="pt-6">
+              <div className="text-center space-y-4">
+                <h2 className="text-2xl font-bold">
+                  Ready to Generate Your {post.platform} {post.platform === "youtube" ? "Keywords" : "Hashtags"}?
+                </h2>
+                <p className="text-primary-foreground/90">
+                  Use our free tool to instantly generate optimized hashtags and keywords for your content
+                </p>
+                <Link href={platformUrls[post.platform || "instagram"]}>
+                  <Button variant="secondary" size="lg">
+                    Try {post.platform} Generator
+                    <ExternalLink className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Related Articles */}
+          {internalLinks.length > 0 && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold">Related Articles</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {internalLinks.slice(0, 4).map((link, index) => (
+                  <Link key={index} href={link}>
+                    <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                      <CardHeader>
+                        <CardTitle className="text-base">
+                          {link.replace("/blog/", "").split("-").map((word) => 
+                            word.charAt(0).toUpperCase() + word.slice(1)
+                          ).join(" ")}
+                        </CardTitle>
+                      </CardHeader>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        </footer>
-      </div>
-    </>
+          )}
+        </div>
+      </article>
+    </Layout>
   );
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  return {
-    paths: [],
-    fallback: "blocking"
-  };
+  try {
+    const { supabase } = await import("@/integrations/supabase/client");
+    
+    const { data: posts, error } = await supabase
+      .from("blog_posts")
+      .select("slug")
+      .eq("status", "published");
+
+    if (error || !posts) {
+      return {
+        paths: [],
+        fallback: "blocking"
+      };
+    }
+
+    const paths = posts.map((post) => ({
+      params: { slug: post.slug }
+    }));
+
+    return {
+      paths,
+      fallback: "blocking"
+    };
+  } catch (error) {
+    console.error("Error getting blog paths:", error);
+    return {
+      paths: [],
+      fallback: "blocking"
+    };
+  }
 };
 
 export const getStaticProps: GetStaticProps = async ({ params }) => {
   try {
+    const { supabase } = await import("@/integrations/supabase/client");
     const slug = params?.slug as string;
-    const blogDir = path.join(process.cwd(), "src", "data", "blogs");
-    const filePath = path.join(blogDir, `${slug}.json`);
 
-    if (!fs.existsSync(filePath)) {
+    if (!slug) {
       return { notFound: true };
     }
 
-    const fileContent = fs.readFileSync(filePath, "utf-8");
-    const post: BlogPost = JSON.parse(fileContent);
+    const { data: post, error } = await supabase
+      .from("blog_posts")
+      .select("*")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .single();
 
-    const { generateBlogPostFAQs } = await import("@/lib/blogGenerator");
-    const faqs = generateBlogPostFAQs(post.keyword, post.platform);
+    if (error || !post) {
+      return { notFound: true };
+    }
 
     return {
       props: {
-        post,
-        faqs
+        post
       },
-      revalidate: 86400
+      revalidate: 3600 // Revalidate every hour
     };
   } catch (error) {
     console.error("Error loading blog post:", error);
