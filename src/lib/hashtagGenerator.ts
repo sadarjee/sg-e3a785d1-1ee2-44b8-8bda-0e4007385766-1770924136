@@ -129,9 +129,10 @@ function generateRelatedTopics(keyword: string, platform: Platform): string[] {
 }
 
 export function generateHashtags(
-  platform: Platform,
   keyword: string,
-  description: string = ""
+  platform: Platform,
+  description: string = "",
+  youtubeUrl: string = ""
 ): GeneratedResult {
   let hashtags: string[] = [];
   let keywords: string[] = [];
@@ -156,10 +157,12 @@ export function generateHashtags(
   
   return {
     platform,
+    keyword,
     hashtags,
     keywords,
     suggestions,
-    relatedTopics
+    relatedTopics,
+    generatedAt: new Date().toISOString()
   };
 }
 

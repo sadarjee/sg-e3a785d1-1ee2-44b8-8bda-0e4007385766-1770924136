@@ -9,10 +9,14 @@ export interface GenerateRequest {
 
 export interface GeneratedResult {
   platform: Platform;
-  hashtags: string[];
-  keywords: string[];
-  suggestions: string[];
-  relatedTopics: string[];
+  keyword?: string;
+  hashtags?: string[];
+  keywords?: string[];
+  suggestions?: string[];
+  relatedTopics?: string[];
+  titleIdeas?: string[];
+  tags?: string[];
+  generatedAt?: string;
 }
 
 export interface BlogPost {
