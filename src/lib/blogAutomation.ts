@@ -88,7 +88,7 @@ async function isDuplicateTopic(keyword: string, platform: Platform): Promise<bo
 }
 
 // Generate and save a single blog post to Supabase
-async function generateAndSaveBlog(keyword: string, platform: Platform): Promise<boolean> {
+async function generateAndSaveBlog(keyword: string, platform: Platform): Promise<boolean | null> {
   try {
     console.log(`Generating blog for keyword: ${keyword} (${platform})`);
     
@@ -104,14 +104,16 @@ async function generateAndSaveBlog(keyword: string, platform: Platform): Promise
     if (platform === "instagram") {
       hashtags = await generateInstagramHashtags(keyword);
     } else if (platform === "youtube") {
-      hashtags = await generateYouTubeKeywords(keyword);
+      const youtubeData = await generateYouTubeKeywords(keyword);
+      hashtags = [...youtubeData.keywords, ...youtubeData.tags];
     } else if (platform === "facebook") {
-      hashtags = await generateFacebookHashtags(keyword);
+      const facebookData = await generateFacebookHashtags(keyword);
+      hashtags = facebookData.hashtags;
     }
     
     // Get related posts for internal linking
     const relatedPosts = await getRelatedPosts(keyword, platform, undefined, 5);
-    const relatedTopics = relatedPosts.map((p) => p.keyword);
+    const relatedTopics = relatedPosts.map((p) => p.keyword || p.slug);
     
     // Generate blog content using AI
     const blogContent = await generateBlogContent(keyword, platform, hashtags, relatedTopics);

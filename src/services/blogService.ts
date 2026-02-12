@@ -211,7 +211,7 @@ export async function getBlogStats(): Promise<BlogStats> {
 export async function findOrphanPosts() {
   const { data, error } = await supabase
     .from("blog_posts")
-    .select("id, slug, title")
+    .select("id, slug, title, keyword, platform")
     .eq("status", "published")
     .is("internal_links", null);
 

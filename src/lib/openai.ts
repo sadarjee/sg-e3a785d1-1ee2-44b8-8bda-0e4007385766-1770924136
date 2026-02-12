@@ -250,23 +250,35 @@ keyword 2
  */
 export async function generateBlogContent(
   keyword: string,
-  platform: string
+  platform: string,
+  hashtags: string[],
+  relatedTopics: string[]
 ): Promise<{
   title: string;
   metaDescription: string;
   content: string;
+  relatedKeywords: string[];
   faqs: Array<{ question: string; answer: string }>;
 }> {
   try {
-    const prompt = `Write an SEO-optimized blog post about "${platform} hashtags for ${keyword}".
+    const relatedContext = relatedTopics.length > 0 
+      ? `\n\nRelated topics to reference: ${relatedTopics.join(", ")}`
+      : "";
+    
+    const hashtagContext = hashtags.length > 0
+      ? `\n\nTop hashtags/keywords: ${hashtags.slice(0, 10).join(", ")}`
+      : "";
+
+    const prompt = `Write an SEO-optimized blog post about "${platform} hashtags for ${keyword}".${hashtagContext}${relatedContext}
 
 Requirements:
 - SEO title under 60 characters
 - Meta description under 155 characters
-- Helpful, original content (500-800 words)
+- Helpful, original content (1500-2500 words)
 - Include H2 and H3 subheadings
 - Natural keyword usage
 - 5 FAQ questions with answers
+- 10 related keywords for SEO
 - No fluff or filler content
 
 Format your response EXACTLY like this:
@@ -276,6 +288,11 @@ META: Your meta description here
 
 CONTENT:
 Your blog content here with H2 and H3 headings...
+
+KEYWORDS:
+keyword 1
+keyword 2
+...
 
 FAQS:
 Q: Question 1?
@@ -298,7 +315,7 @@ A: Answer 2
         },
       ],
       temperature: 0.7,
-      max_tokens: 2000,
+      max_tokens: 3000,
     });
 
     const content = completion.choices[0]?.message?.content || "";
@@ -306,7 +323,8 @@ A: Answer 2
     // Parse the response
     const titleMatch = content.match(/TITLE:\s*(.+)/);
     const metaMatch = content.match(/META:\s*(.+)/);
-    const contentMatch = content.match(/CONTENT:(.*?)(?=FAQS:|$)/s);
+    const contentMatch = content.match(/CONTENT:(.*?)(?=KEYWORDS:|FAQS:|$)/s);
+    const keywordsMatch = content.match(/KEYWORDS:(.*?)(?=FAQS:|$)/s);
     const faqsMatch = content.match(/FAQS:(.*?)$/s);
 
     const title = titleMatch ? titleMatch[1].trim() : `${platform} Hashtags for ${keyword}`;
@@ -314,6 +332,17 @@ A: Answer 2
       ? metaMatch[1].trim()
       : `Discover the best ${platform} hashtags for ${keyword}. Free tool with instant results.`;
     const blogContent = contentMatch ? contentMatch[1].trim() : "";
+
+    // Parse related keywords
+    const relatedKeywords: string[] = [];
+    if (keywordsMatch) {
+      const keywordText = keywordsMatch[1];
+      const keywords = keywordText
+        .split("\n")
+        .map((k) => k.trim())
+        .filter((k) => k.length > 0 && !k.startsWith("FAQS"));
+      relatedKeywords.push(...keywords);
+    }
 
     // Parse FAQs
     const faqs: Array<{ question: string; answer: string }> = [];
@@ -336,6 +365,7 @@ A: Answer 2
       title,
       metaDescription,
       content: blogContent,
+      relatedKeywords: relatedKeywords.slice(0, 10),
       faqs: faqs.slice(0, 5),
     };
   } catch (error) {

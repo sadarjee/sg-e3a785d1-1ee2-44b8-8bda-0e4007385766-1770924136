@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getBlogStats, findOrphanPages } from "@/lib/blogAutomation";
+import { getBlogGenerationStats, fixOrphanPages } from "@/lib/blogAutomation";
 
 /**
  * Get blog statistics and health metrics
@@ -14,8 +14,9 @@ export default async function handler(
   }
   
   try {
-    const stats = getBlogStats();
-    const orphans = findOrphanPages();
+    const stats = await getBlogGenerationStats();
+    const { findOrphanPosts } = await import("@/services/blogService");
+    const orphans = await findOrphanPosts();
     
     return res.status(200).json({
       ...stats,

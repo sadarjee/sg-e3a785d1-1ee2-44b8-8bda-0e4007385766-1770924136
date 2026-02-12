@@ -32,7 +32,7 @@ export default async function handler(
     console.log("Starting daily blog generation...");
     const result = await runDailyBlogGeneration();
     
-    console.log(`Daily blog generation complete: ${result.postsGenerated} posts generated`);
+    console.log(`Daily blog generation complete: ${result.success} posts generated, ${result.failed} failed, ${result.skipped} skipped`);
     
     return res.status(200).json({
       success: true,
