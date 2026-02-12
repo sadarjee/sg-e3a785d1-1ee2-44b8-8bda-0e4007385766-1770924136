@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { useState } from "react";
-import { Hash, Instagram, Youtube, Facebook, Copy, Download, Sparkles, TrendingUp, Zap, Target, BarChart3, CheckCircle2 } from "lucide-react";
+import { Hash, Instagram, Youtube, Facebook, Copy, Download, Sparkles, TrendingUp, Zap, Target, BarChart3, CheckCircle2, ArrowRight, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function Home() {
