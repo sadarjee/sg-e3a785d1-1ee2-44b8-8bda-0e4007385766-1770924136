@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { SEO } from "@/components/SEO";
-import { Layout } from "@/components/Layout";
+import { AdminLogin } from "@/components/AdminLogin";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,63 +17,73 @@ import {
   TableRow
 } from "@/components/ui/table";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import Link from "next/link";
-import { 
-  FileText, 
-  Edit, 
-  Trash2, 
-  Eye, 
-  Search, 
-  Filter,
-  TrendingUp,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
   BarChart3,
-  AlertCircle,
-  CheckCircle2,
+  Eye,
+  FileText,
   Calendar,
   Hash,
   Link as LinkIcon,
   Loader2,
   Plus,
   Sparkles,
-  TestTube
+  TestTube,
+  LogOut,
+  AlertCircle,
+  Search,
+  Edit,
+  Trash2
 } from "lucide-react";
-import type { Database } from "@/integrations/supabase/types";
+import { getBlogStats, getBlogPosts, deleteBlogPost } from "@/services/blogService";
 
-type BlogPost = Database["public"]["Tables"]["blog_posts"]["Row"];
+interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  platform: string;
+  status: string;
+  view_count: number;
+  created_at: string;
+}
 
 interface BlogStats {
   totalPosts: number;
-  draftPosts: number;
   publishedPosts: number;
+  draftPosts: number;
   archivedPosts: number;
+  totalViews: number;
+  averageWordCount: number;
+  orphanPosts: number;
   postsByPlatform: {
     instagram: number;
     youtube: number;
     facebook: number;
+    general: number;
   };
-  orphanPosts: number;
-  averageWordCount: number;
-  totalViews: number;
 }
 
 export default function AdminDashboard() {
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [stats, setStats] = useState({
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [stats, setStats] = useState<BlogStats>({
     totalPosts: 0,
     publishedPosts: 0,
     draftPosts: 0,
     archivedPosts: 0,
     totalViews: 0,
-    orphanPosts: 0,
     averageWordCount: 0,
+    orphanPosts: 0,
     postsByPlatform: {
       instagram: 0,
       youtube: 0,
@@ -78,55 +91,93 @@ export default function AdminDashboard() {
       general: 0
     }
   });
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [platformFilter, setPlatformFilter] = useState<string>("all");
+  const [posts, setPosts] = useState<BlogPost[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [postToDelete, setPostToDelete] = useState<string | null>(null);
   const [selectedPosts, setSelectedPosts] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [generationMessage, setGenerationMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [manualGenForm, setManualGenForm] = useState({
     keyword: "",
     platform: "instagram" as "instagram" | "youtube" | "facebook"
   });
 
+  // Check authentication status on mount
   useEffect(() => {
-    fetchPosts();
-    fetchStats();
-  }, [statusFilter, platformFilter]);
+    checkAuth();
+  }, []);
 
-  const fetchPosts = async () => {
+  const checkAuth = async () => {
     try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      
-      if (statusFilter !== "all") params.append("status", statusFilter);
-      if (platformFilter !== "all") params.append("platform", platformFilter);
-      if (searchTerm) params.append("search", searchTerm);
-
-      const response = await fetch(`/api/admin/posts?${params}`);
+      const response = await fetch("/api/admin/verify");
       const data = await response.json();
-      
-      setPosts(data.posts || []);
+      setIsAuthenticated(data.authenticated);
     } catch (error) {
-      console.error("Error fetching posts:", error);
+      console.error("Auth check failed:", error);
+      setIsAuthenticated(false);
     } finally {
-      setLoading(false);
+      setIsCheckingAuth(false);
     }
   };
 
-  const fetchStats = async () => {
+  const handleLogin = async (username: string, password: string): Promise<boolean> => {
     try {
-      const response = await fetch("/api/admin/blog-stats");
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
       const data = await response.json();
-      setStats(data);
+      
+      if (data.success) {
+        setIsAuthenticated(true);
+        return true;
+      }
+      
+      return false;
     } catch (error) {
-      console.error("Error fetching stats:", error);
+      console.error("Login error:", error);
+      return false;
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+      setIsAuthenticated(false);
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
+
+  // Load data only when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadDashboardData();
+    }
+  }, [isAuthenticated]);
+
+  const loadDashboardData = async () => {
+    try {
+      setIsLoading(true);
+      const [statsResponse, postsResponse] = await Promise.all([
+        getBlogStats(),
+        getBlogPosts({})
+      ]);
+      setStats(statsResponse);
+      setPosts(postsResponse.posts);
+    } catch (error) {
+      console.error("Error loading dashboard data:", error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleSearch = () => {
-    fetchPosts();
+    loadDashboardData();
   };
 
   const handleBulkAction = async (action: string) => {
@@ -144,8 +195,7 @@ export default function AdminDashboard() {
       });
 
       setSelectedPosts([]);
-      fetchPosts();
-      fetchStats();
+      loadDashboardData();
     } catch (error) {
       console.error("Error performing bulk action:", error);
     }
@@ -155,9 +205,8 @@ export default function AdminDashboard() {
     if (!confirm("Are you sure you want to delete this post?")) return;
 
     try {
-      await fetch(`/api/admin/posts?id=${id}`, { method: "DELETE" });
-      fetchPosts();
-      fetchStats();
+      await deleteBlogPost(id);
+      loadDashboardData();
     } catch (error) {
       console.error("Error deleting post:", error);
     }
@@ -200,8 +249,7 @@ export default function AdminDashboard() {
       if (data.success) {
         alert(`✅ Blog post created successfully!\n\nTitle: ${data.post.title}\nSlug: ${data.post.slug}`);
         setManualGenForm({ keyword: "", platform: "instagram" });
-        fetchPosts();
-        fetchStats();
+        loadDashboardData();
       } else {
         alert(`❌ Error: ${data.error}`);
       }
@@ -228,8 +276,7 @@ export default function AdminDashboard() {
 
       if (data.success) {
         alert(`✅ ${data.message}\n\nCheck the Posts tab to see the generated content.`);
-        fetchPosts();
-        fetchStats();
+        loadDashboardData();
       } else {
         alert(`❌ Error: ${data.error}`);
       }
@@ -241,333 +288,43 @@ export default function AdminDashboard() {
     }
   };
 
+  // Show loading state while checking authentication
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // Show login page if not authenticated
+  if (!isAuthenticated) {
+    return <AdminLogin onLogin={handleLogin} />;
+  }
+
+  // Render admin dashboard if authenticated
   return (
-    <Layout>
+    <>
       <SEO
         title="Admin Dashboard - ViralHashtagFinder"
-        description="Manage blog posts, analytics, and content"
+        description="Manage blog posts and view analytics"
       />
-
-      <div className="container mx-auto px-4 py-8">
-        <div className="space-y-8">
-          {/* Header */}
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold">Blog Management</h1>
-              <p className="text-muted-foreground">Manage and optimize your content</p>
-            </div>
-            <Link href="/admin/new">
-              <Button>
-                <FileText className="mr-2 h-4 w-4" />
-                New Post
+      <div className="min-h-screen bg-background">
+        <div className="border-b">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+                <p className="text-muted-foreground mt-1">Manage your blog content and analytics</p>
+              </div>
+              <Button variant="outline" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
               </Button>
-            </Link>
-          </div>
-
-          {/* Stats Cards */}
-          {stats && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Posts</CardTitle>
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalPosts}</div>
-                  <p className="text-xs text-muted-foreground">
-                    {stats.publishedPosts} published
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Views</CardTitle>
-                  <Eye className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{(stats?.totalViews || 0).toLocaleString()}</div>
-                  <p className="text-xs text-muted-foreground">
-                    {Math.round((stats?.totalViews || 0) / (stats?.publishedPosts || 1))} avg/post
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Avg Word Count</CardTitle>
-                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{Math.round(stats.averageWordCount)}</div>
-                  <p className="text-xs text-muted-foreground">
-                    words per post
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Orphan Posts</CardTitle>
-                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats.orphanPosts}</div>
-                  <p className="text-xs text-muted-foreground">
-                    need internal links
-                  </p>
-                </CardContent>
-              </Card>
             </div>
-          )}
-
-          {/* Manual Generation Card */}
-          <Card className="mt-6">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="h-5 w-5" />
-                Manual Blog Post Generation
-              </CardTitle>
-              <CardDescription>
-                Generate a blog post for a specific keyword and platform
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="keyword">Keyword or Topic</Label>
-                  <Input
-                    id="keyword"
-                    placeholder="e.g., fitness motivation, vegan recipes, travel tips"
-                    value={manualGenForm.keyword}
-                    onChange={(e) => setManualGenForm({ ...manualGenForm, keyword: e.target.value })}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter" && !isGenerating) {
-                        handleManualGenerate();
-                      }
-                    }}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="platform">Platform</Label>
-                  <Select
-                    value={manualGenForm.platform}
-                    onValueChange={(value: "instagram" | "youtube" | "facebook") => 
-                      setManualGenForm({ ...manualGenForm, platform: value })
-                    }
-                  >
-                    <SelectTrigger id="platform">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="instagram">Instagram</SelectItem>
-                      <SelectItem value="youtube">YouTube</SelectItem>
-                      <SelectItem value="facebook">Facebook</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex gap-2">
-                  <Button 
-                    onClick={handleManualGenerate}
-                    disabled={isGenerating || !manualGenForm.keyword.trim()}
-                    className="flex-1"
-                  >
-                    {isGenerating ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="mr-2 h-4 w-4" />
-                        Generate Blog Post
-                      </>
-                    )}
-                  </Button>
-                  <Button 
-                    onClick={handleTestGeneration}
-                    disabled={isTesting}
-                    variant="outline"
-                  >
-                    {isTesting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Testing...
-                      </>
-                    ) : (
-                      <>
-                        <TestTube className="mr-2 h-4 w-4" />
-                        Test Auto-Gen (2 posts)
-                      </>
-                    )}
-                  </Button>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  💡 Tip: Use specific keywords for better SEO results. The post will be automatically optimized with hashtags, meta tags, and internal links.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Filters and Search */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Posts</CardTitle>
-              <CardDescription>Filter and manage your blog posts</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col md:flex-row gap-4 mb-4">
-                <div className="flex-1">
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Search posts..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                    />
-                    <Button onClick={handleSearch} variant="secondary">
-                      <Search className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={platformFilter} onValueChange={setPlatformFilter}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Platform" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Platforms</SelectItem>
-                    <SelectItem value="instagram">Instagram</SelectItem>
-                    <SelectItem value="youtube">YouTube</SelectItem>
-                    <SelectItem value="facebook">Facebook</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Bulk Actions */}
-              {selectedPosts.length > 0 && (
-                <div className="flex gap-2 mb-4 p-4 bg-muted rounded-lg">
-                  <span className="text-sm font-medium">{selectedPosts.length} selected</span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleBulkAction("published")}
-                  >
-                    Publish
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleBulkAction("draft")}
-                  >
-                    Draft
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleBulkAction("archived")}
-                  >
-                    Archive
-                  </Button>
-                </div>
-              )}
-
-              {/* Posts Table */}
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[50px]">
-                        <input
-                          type="checkbox"
-                          checked={selectedPosts.length === posts.length && posts.length > 0}
-                          onChange={(e) =>
-                            setSelectedPosts(e.target.checked ? posts.map((p) => p.id) : [])
-                          }
-                        />
-                      </TableHead>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Platform</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Views</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loading ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8">
-                          Loading...
-                        </TableCell>
-                      </TableRow>
-                    ) : posts.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8">
-                          No posts found
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      posts.map((post) => (
-                        <TableRow key={post.id}>
-                          <TableCell>
-                            <input
-                              type="checkbox"
-                              checked={selectedPosts.includes(post.id)}
-                              onChange={() => toggleSelectPost(post.id)}
-                            />
-                          </TableCell>
-                          <TableCell className="font-medium">
-                            <Link href={`/blog/${post.slug}`} className="hover:underline">
-                              {post.title}
-                            </Link>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{post.platform}</Badge>
-                          </TableCell>
-                          <TableCell>{getStatusBadge(post.status || "draft")}</TableCell>
-                          <TableCell>{post.view_count || 0}</TableCell>
-                          <TableCell>
-                            {new Date(post.created_at || "").toLocaleDateString()}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              <Link href={`/admin/edit/${post.id}`}>
-                                <Button size="sm" variant="ghost">
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              </Link>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleDelete(post.id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+          </div>
         </div>
       </div>
-    </Layout>
+    </>
   );
 }
