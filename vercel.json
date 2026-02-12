@@ -1,23 +1,19 @@
 {
-  "framework": "nextjs",
-  "redirects": [
+  "crons": [
     {
-      "source": "/old-path",
-      "destination": "/new-path",
-      "permanent": true
+      "path": "/api/cron/daily-blogs",
+      "schedule": "0 2 * * *"
     }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/api/cron/(.*)",
       "headers": [
         {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
         }
       ]
     }
-  ],
-  "cleanUrls": true,
-  "trailingSlash": false
+  ]
 }

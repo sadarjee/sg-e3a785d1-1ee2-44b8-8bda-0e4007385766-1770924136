@@ -1,6 +1,6 @@
 import { BlogPost, Platform, FAQItem } from "@/types";
 
-function generateSlug(keyword: string, platform: Platform): string {
+export function generateSlug(keyword: string, platform: Platform): string {
   const cleanKeyword = keyword
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, "")
