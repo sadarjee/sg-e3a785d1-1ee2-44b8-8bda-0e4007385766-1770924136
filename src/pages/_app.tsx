@@ -1,31 +1,29 @@
-import { Toaster } from "@/components/ui/toaster";
-import Script from 'next/script'
 import "@/styles/globals.css";
 import type { AppProps } from "next/app";
+import { ThemeProvider } from "@/contexts/ThemeProvider";
+import { Toaster } from "@/components/ui/toaster";
+import { useEffect } from "react";
+import { useRouter } from "next/router";
+import { pageview, GA_TRACKING_ID } from "@/integrations/google_analytics/client";
 
 export default function App({ Component, pageProps }: AppProps) {
-  return (
-    <>
-      {/* Google Analytics 4 */}
-<Script
-    id="google-analytics-4"
-    src="https://www.googletagmanager.com/gtag/js?id=G-20NZFQT21W"
-    strategy="afterInteractive"
-/>
-              <Script
-                  id="google-analytics-4-inline"
-                  strategy="afterInteractive"
-                  dangerouslySetInnerHTML={{
-                      __html: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
+  const router = useRouter();
 
-gtag('config', 'G-20NZFQT21W');`
-                  }}
-              />
-{/* End Google Analytics 4 */}
-<Component {...pageProps} />
+  useEffect(() => {
+    const handleRouteChange = (url: string) => {
+      pageview(url);
+    };
+
+    router.events.on("routeChangeComplete", handleRouteChange);
+    return () => {
+      router.events.off("routeChangeComplete", handleRouteChange);
+    };
+  }, [router.events]);
+
+  return (
+    <ThemeProvider>
+      <Component {...pageProps} />
       <Toaster />
-    </>
+    </ThemeProvider>
   );
 }

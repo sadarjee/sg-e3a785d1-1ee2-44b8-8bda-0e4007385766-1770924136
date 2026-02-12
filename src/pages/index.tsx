@@ -102,42 +102,33 @@ export default function Home() {
   return (
     <>
       <SEO
-        title="ViralHashtagFinder - Free Instagram, YouTube & Facebook Hashtag Generator"
-        description="Generate viral hashtags and keywords for Instagram, YouTube, and Facebook. Free AI-powered tool to boost your social media engagement and reach."
+        title="Free Instagram, YouTube & Facebook Hashtag Generator | ViralHashtagFinder"
+        description="Generate optimized hashtags and keywords for Instagram, YouTube, and Facebook. Free AI-powered tool to boost your social media reach and engagement."
         url="https://viralhashtagfinder.com"
       />
-      
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
-        {/* Header */}
-        <header className="border-b border-slate-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm sticky top-0 z-50">
-          <div className="container mx-auto px-4 py-4">
-            <div className="flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2">
-                <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-pink-600 rounded-lg flex items-center justify-center">
-                  <Hash className="w-6 h-6 text-white" />
-                </div>
-                <span className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                  ViralHashtagFinder
-                </span>
+
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+        {/* Navigation */}
+        <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-16">
+              <Link href="/" className="text-2xl font-bold text-blue-600">
+                ViralHashtagFinder
               </Link>
-              
-              <nav className="hidden md:flex items-center gap-6">
-                <Link href="/trending" className="text-sm font-medium text-slate-600 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
+              <div className="flex gap-6">
+                <Link href="/#tools" className="text-gray-600 hover:text-blue-600 transition-colors">
+                  Tools
+                </Link>
+                <Link href="/blog" className="text-gray-600 hover:text-blue-600 transition-colors">
+                  Blog
+                </Link>
+                <Link href="/trending" className="text-gray-600 hover:text-blue-600 transition-colors">
                   Trending
                 </Link>
-                <Link href="/instagram-hashtag-generator" className="text-sm font-medium text-slate-600 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
-                  Instagram
-                </Link>
-                <Link href="/youtube-keyword-generator" className="text-sm font-medium text-slate-600 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
-                  YouTube
-                </Link>
-                <Link href="/facebook-hashtag-generator" className="text-sm font-medium text-slate-600 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
-                  Facebook
-                </Link>
-              </nav>
+              </div>
             </div>
           </div>
-        </header>
+        </nav>
 
         {/* Hero Section */}
         <section className="container mx-auto px-4 py-20 md:py-32">
