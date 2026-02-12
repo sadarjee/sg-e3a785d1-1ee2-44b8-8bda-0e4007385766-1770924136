@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Lock, Loader2 } from "lucide-react";
+import Link from "next/link";
 
 interface AdminLoginProps {
   onLogin: (username: string, password: string) => Promise<boolean>;
@@ -87,7 +88,7 @@ export function AdminLogin({ onLogin }: AdminLoginProps) {
 
             <Button 
               type="submit" 
-              className="w-full" 
+              className="w-full"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -99,6 +100,15 @@ export function AdminLogin({ onLogin }: AdminLoginProps) {
                 "Sign In"
               )}
             </Button>
+
+            <div className="text-center">
+              <Link 
+                href="/admin/forgot-password"
+                className="text-sm text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </form>
         </CardContent>
       </Card>
